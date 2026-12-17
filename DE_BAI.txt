@@ -1,0 +1,227 @@
+ĐỀ 2 – FOODGO: Hệ thống điều phối đơn giao đồ ăn
+Môn IT301 – Cấu trúc dữ liệu và giải thuật (Python) | Thời gian: 90 phút | Bản ôn tập hoàn chỉnh
+Họ và tên: ................................................ Lớp: ...................... MSSV: ......................
+1. Quy định chung
+Hạng mục Nội dung
+Quy định AI ĐƯỢC dùng AI cho toàn bộ đề, nhưng phải ghi nhật ký, tự chạy thử và tự viết test
+Trọng tâm chấm Khả năng kiểm chứng và phản biện mã do AI sinh ra: test phát hiện lỗi, chỉ ra lỗi AI,
+
+nhật ký có bằng chứng
+
+Lưu ý Nộp mã mà không giải thích được cách kiểm chứng thì mất điểm Phần 3 và Phần 4
+Bảng thời gian (tổng 90 phút)
+Phần Nội dung Thời gian Điểm
+1 Thư viện và lộ trình (FR-01, FR-02, FR-03) 25 phút 30
+2 Điều phối đơn (FR-05 đến FR-10) 30 phút 30
+3 Kiểm chứng và phản biện AI (FR-04, FR-11) 20 phút 16
+4 PHAN_TICH.md, NHAT_KY_AI.md, nộp bài 15 phút 24
+Gợi ý quy trình với AI: (1) đưa AI đúng đề bài, kèm ví dụ số; (2) đọc mã AI trả, tự suy ra 3 ca biên trước
+khi chạy; (3) chạy thử, ghi chỗ sai vào nhật ký ngay lúc phát hiện, đừng để đến cuối giờ.
+2. Bối cảnh
+FoodGo giao đồ ăn trong nội thành. Đơn gấp (đồ nóng, hạn giao ngắn) bị trễ vì xếp chung hàng với đơn
+thường, nhưng ưu tiên tuyệt đối đơn gấp thì đơn thường chờ mãi. Bạn xây chương trình dòng lệnh để điều
+phối viên xếp đơn, giao đơn cho shipper, quản lý lộ trình và tính phí giao.
+3. Ràng buộc thiết kế
+• C-01: Python 3.10 trở lên, chỉ dùng thư viện chuẩn (pytest dùng để kiểm thử).
+• C-02: LinkedQueue, LinkedStack lưu dữ liệu bằng các Node nối nhau, không dùng list hay deque bên trong.
+• C-03: Không dùng dict, set làm công cụ tra cứu nhanh.
+• C-04: Giữ nguyên tên file, lớp, hàm, tham số, thuộc tính và các hàm ghi Có sẵn. Chỉ viết mã tại các dòng
+# HOAN_THIEN.
+• C-05: Hàm nghiệp vụ không gọi input(), print(). Báo lỗi bằng ValueError hoặc IndexError với đúng từng ký
+tự thông báo của đề.
+• C-06: Test dùng assert. Kiểm tra ngoại lệ bằng try/except (không dùng pytest.raises).
+4. Thuật ngữ và quy ước chung
+Thuật ngữ Định nghĩa
+Hàng hoả tốc / hàng thường Hàng chờ của đơn có hạn giao dưới 20 phút / từ 20 phút trở lên
+Mã đơn hợp lệ DH- + đúng 5 chữ số, ví dụ DH-01234. Hàm chuan_hoa_ma_don (có sẵn) bỏ
+khoảng trắng hai đầu, đổi chữ hoa rồi kiểm tra. dh-01234 thành DH-01234 hợp
+lệ; DH-1234, DH01234, rỗng là không hợp lệ
+Nhận đơn Lấy một đơn khỏi hàng chờ giao cho shipper
+Lộ trình Danh sách mã đơn shipper sẽ giao, theo thứ tự
+vi_tri Chỉ số bắt đầu từ 0 của mã trong ds_don tại thời điểm thao tác
+
+ĐỀ 2 – FOODGO – IT301 – 90 phút Trang 2
+Quy ước kiểm tra dữ liệu (áp dụng mọi chỗ): kiểm tra theo thứ tự mã, số liệu, trùng lặp; lỗi đầu tiên
+gặp được là lỗi báo ra. Thao tác bị lỗi không được làm thay đổi trạng thái của bất kỳ cấu trúc nào.
+5. Cấu trúc thư mục (mã khởi đầu)
+File Nội dung
+ctdl.py Node, LinkedQueue, LinkedStack (FR-01, FR-02)
+lo_trinh.py LoTrinh (FR-03)
+test_cua_toi.py Test của bạn (FR-04)
+dieu_phoi.py chuan_hoa_ma_don (có sẵn), DieuPhoi (FR-05 đến FR-07)
+phi_giao.py BANG_GIA, dinh_dang_tien (có sẵn), phi_giao (FR-08)
+do_hieu_nang.py do_nhan_het (FR-09)
+main.py Menu (FR-10)
+ai_thong_ke.py 3 hàm ai_* + loc_don_xong (FR-11)
+test_cong_khai.py Test công khai của giảng viên
+PHẦN 1: THƯ VIỆN VÀ LỘ TRÌNH (25 phút)
+FR-01: LinkedQueue (8 điểm)
+Thuộc tính: head, tail, _size. Có sẵn: is_empty(), peek(), to_list().
+Phương thức Yêu cầu chính xác
+enqueue(value) Thêm vào cuối, O(1). Hàng rỗng thì head = tail = node mới
+dequeue() Lấy và trả về phần tử đầu, O(1). Hàng rỗng: IndexError thông báo hàng đợi rỗng. Lấy
+
+phần tử cuối cùng thì head = tail = None
+
+size() Trả _size, O(1)
+huy_don(value) Xoá phần tử đầu tiên bằng value. Trả True nếu xoá được, False nếu không có (khi đó
+
+không đổi gì). O(n)
+
+huy_don phải đúng ở 5 vị trí: đầu, giữa, cuối (cập nhật tail), phần tử duy nhất (head = tail = None), và không tồn
+tại. _size giảm 1 mỗi lần xoá thành công.
+FR-02: LinkedStack (4 điểm)
+head là đỉnh, _size. Có sẵn is_empty(). push(value), pop() (trả giá trị), peek() (trả giá trị, không xoá), size(), clear()
+đều O(1). pop và peek khi rỗng: IndexError thông báo ngăn xếp rỗng.
+FR-03: LoTrinh (10 điểm)
+Thuộc tính: ds_don (list mã đã chuẩn hoá), _lich_su, _lam_lai (hai LinkedStack). Bản ghi nhật ký là bộ ba ('them',
+ma, vi_tri) hoặc ('xoa', ma, vi_tri).
+Phương thức Hành vi
+them_don(ma) Thêm vào cuối ds_don; ghi ('them', ma, vi_tri); xoá sạch _lam_lai. Trùng: ValueError thông
+
+báo Đơn đã có trong lộ trình, không đổi gì
+
+xoa_don(ma) Có mã: xoá, ghi ('xoa', ma, vi_tri), xoá sạch _lam_lai, trả True. Không có: trả False, không
+
+ghi nhật ký, không xoá _lam_lai
+
+hoan_tac() Lấy bản ghi gần nhất từ _lich_su, đảo ngược (them: xoá mã tại vi_tri; xoa: chèn lại tại vi_tri),
+
+đẩy chính bản ghi đó sang _lam_lai, trả ma. Không có gì: trả None
+lam_lai() Lấy bản ghi từ _lam_lai, thực hiện lại, đẩy về _lich_su, trả ma. Rỗng: trả None
+Ví dụ kiểm tay:
+
+ĐỀ 2 – FOODGO – IT301 – 90 phút Trang 3
+1. them_don('DH-00001'), them_don('DH-00002') cho ds_don = [00001, 00002].
+2. xoa_don('DH-00001') trả True, ds_don = [00002].
+3. hoan_tac() trả 'DH-00001', ds_don = [00001, 00002] (chèn lại đúng vị trí 0).
+4. lam_lai() trả 'DH-00001', ds_don = [00002].
+5. hoan_tac(), rồi them_don('DH-00003'): sau đó lam_lai() trả None.
+PHẦN 2: ĐIỀU PHỐI ĐƠN (30 phút)
+FR-05: DieuPhoi.don_moi(ma_text, han_text) (5 điểm)
+1. Chuẩn hoá mã bằng chuan_hoa_ma_don; sai thì ValueError thông báo Mã đơn không hợp lệ.
+2. Hạn giao: bỏ khoảng trắng hai đầu rồi int(). Phải là số nguyên 1 đến 180 (phút); chữ, rỗng, số thập
+phân, 0, âm, lớn hơn 180 đều ValueError thông báo Hạn giao phải là số nguyên từ 1 đến 180 phút.
+3. Mã đã có ở một trong hai hàng: ValueError thông báo Đơn đã có trong hàng chờ.
+4. Hạn < 20 thì vào hàng hoả tốc, trả ('hoa_toc', ma); ngược lại trả ('thuong', ma).
+FR-06: DieuPhoi.nhan_don() (7 điểm)
+Thuộc tính cần dùng: hang_hoa_toc, hang_thuong (hai LinkedQueue), gan_day (deque(maxlen=4)), dem_lien_tiep (số
+đơn hoả tốc đã nhận liên tiếp).
+• Hàng hoả tốc có đơn và không thuộc trường hợp (dem_lien_tiep >= 2 và hàng thường có đơn): nhận
+hoả tốc, dem_lien_tiep += 1.
+• Ngược lại, hàng thường có đơn: nhận thường, dem_lien_tiep = 0.
+• Cả hai rỗng: trả None.
+• Mỗi hàng vào trước ra trước. Mã nhận được thêm vào gan_day (cuối là mới nhất) và được trả về.
+Ví dụ: hoả tốc H1..H4, thường T1, T2 thì thứ tự nhận: H1, H2, T1, H3, H4, T2. Nếu hàng thường rỗng thì hoả tốc
+được nhận liên tục; khi có đơn thường đến, đơn đó được nhận ở lượt kế tiếp.
+FR-07: DieuPhoi.huy_don_cho(ma_text) (1 điểm)
+Chuẩn hoá mã (sai: Mã đơn không hợp lệ). Tìm và xoá ở hàng hoả tốc trước, không có thì hàng thường; trả mã
+đã chuẩn hoá. Không có ở cả hai: ValueError thông báo Không tìm thấy đơn trong hàng chờ. Không đổi
+dem_lien_tiep.
+FR-08: phi_giao(km, bang_gia=BANG_GIA) (6 điểm)
+Tính bằng đệ quy: cấm for, while, comprehension, sum, map, reduce. BANG_GIA = [(3, 5000), (5, 4000), (None,
+3000)] nghĩa là: 3 km đầu 5.000đ/km, 5 km kế 4.000đ/km, còn lại 3.000đ/km (None = không giới hạn). km là
+số nguyên; km < 0 thì ValueError thông báo Số km phải là số nguyên không âm.
+km 0 2 3 4 8 10 12
+Phí 0 10000 15000 19000 35000 41000 47000
+Gợi ý đệ quy: km <= 0 thì 0; xét bậc đầu (so_km, don_gia); nếu so_km is None hoặc km <= so_km thì km * don_gia;
+ngược lại so_km * don_gia + phi_giao(km - so_km, bang_gia[1:]).
+FR-09: do_nhan_het(cac_n) (2 điểm)
+Với mỗi n: dựng sẵn (ngoài phần đo) một list, một LinkedQueue, một deque chứa n phần tử; đo bằng
+timeit.timeit(..., number=1) thời gian lấy hết n phần tử bằng pop(0), dequeue(), popleft(). Trả [(n, ms_list, ms_linked,
+ms_deque), ...], mỗi số ms làm tròn 1 chữ số thập phân.
+FR-10: main.py (9 điểm)
+Màn hình đầu in ===== FOODGO - ĐIỀU PHỐI ĐƠN GIAO ===== và danh sách chức năng (có sẵn). Mỗi lượt: in
+Chọn chức năng (0-10): , thực hiện, rồi in một dòng trống. Danh sách nối bằng , ; rỗng in trống. ValueError in
+thành Lỗi: <thông báo>. Chương trình không được dừng vì dữ liệu nhập sai (chữ, số âm, rỗng, mã sai); chỉ
+thoát khi chọn 0. main.py chỉ gọi hàm của module, không lặp logic.
+
+ĐỀ 2 – FOODGO – IT301 – 90 phút Trang 4
+Chức năng Nhập Kết quả hiển thị
+1. Đơn mới Mã đơn: , Hạn giao (phút): Đã xếp <mã> vào hàng hoả tốc. hoặc hàng thường.
+2. Nhận đơn – Giao đơn <mã> cho shipper. / Không có đơn đang chờ.
+3. Huỷ đơn chờ Mã đơn: Đã huỷ đơn <mã> khỏi hàng chờ. / Lỗi: Không tìm thấy đơn
+
+trong hàng chờ
+
+4. Xem hàng chờ – 3 dòng: Hoả tốc (<n>): <ds>, Thường (<n>): <ds>, Vừa nhận:
+
+<ds, cũ trước>
+
+5. Thêm vào lộ trình Mã đơn: Đã thêm <mã> vào lộ trình.
+6. Xoá khỏi lộ trình Mã đơn: Đã xoá <mã> khỏi lộ trình. / Lỗi: Không có đơn này trong lộ
+
+trình
+
+7. Hoàn tác – Đã hoàn tác thao tác của <mã>. / Không có thao tác để hoàn
+
+tác.
+
+8. Làm lại – Đã làm lại thao tác của <mã>. / Không có thao tác để làm lại.
+9. Tính phí giao Số km: Phí giao <k> km: <số tiền>đ (dùng dinh_dang_tien, ví dụ
+41.000) / Lỗi: Số km phải là số nguyên không âm
+10. Đo hiệu năng – Dòng tiêu đề n | list.pop(0) (ms) | LinkedQueue (ms) | deque
+(ms), rồi mỗi n = 20000, 40000, 80000 một dòng n | ms | ms
+| ms
+0. Thoát – Tạm biệt!
+Khác – Lựa chọn không hợp lệ, vui lòng nhập số từ 0 đến 10.
+Chức năng 5 đến 8 in thêm một dòng Lộ trình: <ds> sau thông báo, trừ khi báo Lỗi: Mã đơn không hợp lệ hoặc
+Lỗi: Đơn đã có trong lộ trình. Riêng Lỗi: Không có đơn này trong lộ trình (chức năng 6) vẫn in dòng lộ trình.
+PHẦN 3: KIỂM CHỨNG VÀ PHẢN BIỆN AI (20 phút)
+FR-04: test_cua_toi.py (8 điểm)
+Viết ít nhất 8 hàm test (def test_...():) do chính bạn thiết kế cho FR-01 đến FR-03, dùng assert. Bài của
+bạn được chạy trên các bản mã cố ý cài sai; mỗi bản sai bị test của bạn làm thất bại mới được điểm. Tối
+thiểu phải có: hàng rỗng; xoá phần tử duy nhất; xoá đầu / giữa / cuối; huy_don không tồn tại; hoan_tac khi
+chưa có thao tác; hoàn tác thao tác xoá chèn đúng vị trí; thao tác mới sau hoàn tác thì lam_lai() trả None.
+Tự kiểm: test của bạn có bắt được các lỗi hay gặp này không?
+• dequeue quên đặt tail = None khi lấy phần tử cuối
+• huy_don không cập nhật tail khi xoá phần tử cuối
+• _size không giảm hoặc giảm hai lần
+• huy_don xoá mọi phần tử trùng thay vì chỉ phần tử đầu
+• pop/peek rỗng không báo lỗi hoặc sai thông báo
+• xoa_don không tồn tại mà vẫn ghi nhật ký
+• hoan_tac của xoa chèn sai vị trí (luôn chèn cuối)
+• them_don hoặc xoa_don không xoá _lam_lai
+• hoan_tac không đẩy sang _lam_lai
+• them_don trùng vẫn làm đổi ds_don
+FR-11: Phản biện mã AI (8 điểm)
+Trong ai_thong_ke.py có 3 hàm ai_* do AI viết sẵn (mô tả công việc nằm trong docstring). Với mỗi hàm quyết
+định giữ / sửa / loại bỏ, kèm ít nhất 3 bộ dữ liệu thử (rỗng, một phần tử, trùng lặp). Trong ba hàm có ít
+nhất một hàm có lỗi: bạn phải nêu rõ (1) lỗi gì, (2) dữ liệu làm lộ lỗi, (3) bản sửa.
+Viết thêm loc_don_xong(cac_don): nhận list đơn (mỗi đơn là dict có khoá ma, trang_thai), trả list mới gồm các
+đơn có trang_thai != 'xong', giữ nguyên thứ tự, không sửa list đầu vào, O(n).
+
+ĐỀ 2 – FOODGO – IT301 – 90 phút Trang 5
+PHẦN 4: BÀN GIAO (15 phút)
+• PHAN_TICH.md: (1) bảng cho từng chức năng: cấu trúc dữ liệu, Big-O, lý do chọn, phương án đã loại; (2)
+Big-O các phương thức chính; (3) số đo FR-09 trên máy bạn và nhận xét khi n gấp đôi (list.pop(0) tăng gần
+gấp 4 vì O(n2); hai loại còn lại tăng gần gấp 2); (4) phân tích ba hàm ai_*.
+• NHAT_KY_AI.md: link toàn bộ cuộc trò chuyện với AI cho cả đề; danh sách các lỗi AI đã mắc và cách bạn
+phát hiện; các trường hợp biên đã dùng để kiểm chứng.
+• Nộp bài: repository [Tên Lớp]_IT301_MiniProject01, không có __pycache__, .pytest_cache; nộp link lên Portal
+trước hạn. Chạy python -m pytest -q phải xanh.
+Thang điểm
+Hạng mục Điểm
+FR-01 (8), FR-02 (4), FR-03 (10) 22
+FR-05 (5), FR-06 (7), FR-07 (1), FR-08 (6), FR-09 (2), FR-10 (9) 30
+FR-04: test phát hiện mã sai 8
+FR-11: phản biện AI 8
+PHAN_TICH.md 20
+NHAT_KY_AI.md và bàn giao 12
+Tổng 100
+Lưu ý chấm: cộng điểm cho nhật ký có lỗi AI cụ thể kèm bằng chứng kiểm chứng; trừ điểm nếu nhật ký
+chung chung, hoặc không khớp với mã đã nộp.
+Yêu cầu phi chức năng
+• NFR-01: enqueue, dequeue, push, pop, peek, size, clear, nhan_don là O(1); don_moi, huy_don_cho, xoa_don là
+O(n).
+• NFR-02: Không dừng vì lỗi với mọi dữ liệu nhập.
+• NFR-03: Tên snake_case, có chú thích ở đoạn xử lý chính.
+• NFR-04: python -m pytest -q chạy bộ test công khai và FR-04, tất cả xanh.
+Checklist 5 phút cuối
+■ Mọi thông báo lỗi khớp từng ký tự với đề (đã so với mã AI sinh ra)
+■ Lỗi không làm đổi trạng thái (mã sai, trùng)
+■ Không có list/deque/dict/set trong LinkedQueue, LinkedStack
+■ phi_giao không có vòng lặp
+■ Nhập abc, -5, rỗng ở mọi chức năng, chương trình vẫn chạy
+■ Nhật ký có ít nhất một lỗi AI cụ thể, có dữ liệu chứng minh
+■ Đã xoá __pycache__, .pytest_cache; đã nộp link
